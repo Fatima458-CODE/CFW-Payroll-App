@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام إدارة رواتب العمال - CFW</title>
+<style>
+:root{--navy:#17324d;--blue:#2563eb;--bg:#f3f6fa;--card:#fff;--text:#1f2937;--muted:#64748b;--border:#dbe3ec;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(120deg,#17324d,#24577c);color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:24px;margin:0 0 7px}header p{margin:0;color:#d8e7f4;font-size:13px}
+main{max-width:1250px;margin:24px auto;padding:0 18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{border:1px solid var(--border);background:white;padding:11px 16px;border-radius:9px;cursor:pointer;font-weight:bold}.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+.panel{display:none}.panel.active{display:block}.card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #172b4d08}
+h2{font-size:19px;margin:0 0 16px;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+label{display:block;font-size:13px;color:#475569;margin-bottom:6px}input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:8px;padding:10px 15px;cursor:pointer;font:inherit;font-weight:bold;background:var(--blue);color:white}button.secondary{background:#e2e8f0;color:#334155}button.danger{background:#b91c1c}button.green{background:#15803d}
+table{width:100%;border-collapse:collapse;min-width:700px}th,td{padding:11px 9px;border-bottom:1px solid var(--border);text-align:right;font-size:13px}th{background:#edf3f8;color:#17324d} .tablewrap{overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}.stat{background:white;border:1px solid var(--border);border-radius:12px;padding:17px}.stat span{display:block;color:var(--muted);font-size:13px;margin-bottom:8px}.stat strong{font-size:23px;color:var(--navy)}
+.note{font-size:13px;color:var(--muted);line-height:1.8;background:#f8fafc;padding:12px;border-radius:8px}.empty{text-align:center;padding:28px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:600px){header h1{font-size:20px}.card{padding:14px}main{padding:0 10px}}
+@media print{header,.tabs,.actions,button{display:none!important}body{background:white}.panel{display:block!important}.card{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div><h1>نظام إدارة رواتب العمال</h1><p>Cash for Work (CFW) • إدارة العمال والحضور وكشوف الرواتب</p></div><div>نسخة أولية مجانية تعمل محليًا</div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="workers">بيانات العمال</button>
+<button class="tab" data-tab="payroll">حساب الرواتب</button>
+<button class="tab" data-tab="rules">إعدادات الحساب</button>
+<button class="tab" data-tab="reports">التقارير والتصدير</button>
+</div>
+<section id="workers" class="panel active">
+<div class="card"><h2>إضافة عامل / تعديل بيانات</h2>
+<input type="hidden" id="editId">
+<div class="grid">
+<div><label>رقم العامل / ID</label><input id="wid" placeholder="مثال: CFW-001"></div>
+<div><label>اسم العامل</label><input id="wname" placeholder="الاسم الكامل"></div>
+<div><label>المشروع</label><input id="project" placeholder="اسم المشروع"></div>
+<div><label>الموقع / المنطقة</label><input id="location" placeholder="الموقع"></div>
+<div><label>الأجر اليومي (دينار)</label><input id="rate" type="number" min="0" step="0.01"></div>
+<div><label>الحالة</label><select id="status"><option>فعال</option><option>متوقف</option></select></div>
+</div><div class="actions"><button onclick="saveWorker()">حفظ العامل</button><button class="secondary" onclick="clearWorker()">تفريغ الحقول</button></div></div>
+<div class="card"><h2>قائمة العمال</h2><div class="tablewrap"><table><thead><tr><th>ID</th><th>الاسم</th><th>المشروع</th><th>الموقع</th><th>الأجر اليومي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="workersTable"></tbody></table></div></div>
+</section>
+<section id="payroll" class="panel">
+<div class="card"><h2>إدخال بيانات الرواتب للشهر</h2><div class="grid">
+<div><label>الشهر</label><input id="month" type="month"></div>
+<div><label>العامل</label><select id="payWorker"></select></div>
+<div><label>أيام العمل الفعلية</label><input id="worked" type="number" min="0" step="0.5" value="0"></div>
+<div><label>أيام غير منتجة مستحقة الدفع</label><input id="nonprod" type="number" min="0" step="0.5" value="0"></div>
+<div><label>بدلات (دينار)</label><input id="allowance" type="number" min="0" step="0.01" value="0"></div>
+<div><label>اقتطاعات (دينار)</label><input id="deduction" type="number" min="0" step="0.01" value="0"></div>
+<div><label>ملاحظات</label><input id="pnotes" placeholder="ملاحظات أو سبب التعديل"></div>
+</div><div class="actions"><button onclick="savePayroll()">حفظ / تحديث كشف الراتب</button><button class="secondary" onclick="clearPayrollForm()">تفريغ الحقول</button></div>
+<p class="note">الحساب الافتراضي: (أيام العمل + الأيام غير المنتجة المدفوعة) × الأجر اليومي + البدلات − الاقتطاعات. أدخلي أيام الاستحقاق بعد تطبيق سياسة المشروع، ويمكن تعديل قواعد النسب من صفحة الإعدادات.</p></div>
+<div class="stats"><div class="stat"><span>إجمالي الرواتب المعروضة</span><strong id="totalPay">0.00 د.أ</strong></div><div class="stat"><span>عدد سجلات الرواتب</span><strong id="payCount">0</strong></div></div>
+<div class="card"><h2>كشف الرواتب</h2><div class="tablewrap"><table><thead><tr><th>الشهر</th><th>ID</th><th>العامل</th><th>أيام العمل</th><th>أيام مدفوعة إضافية</th><th>الأجر الأساسي</th><th>بدلات</th><th>اقتطاعات</th><th>صافي الراتب</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody id="payTable"></tbody></table></div></div>
+</section>
+<section id="rules" class="panel">
+<div class="card"><h2>قواعد الرواتب (قابلة للتعديل)</h2><p class="note">يمكنك ضبط النسبة المرجعية للأيام غير المنتجة حسب أيام العمل الأسبوعية. هذه القيم مثال أولي وليست سياسة مالية معتمدة؛ راجعي SOP المشروع قبل استخدامها.</p>
+<div class="grid"><div><label>أيام عمل أسبوعية</label><input id="r3" type="number" value="3" min="0" max="7"><label>نسبة الأيام غير المنتجة المدفوعة</label><input id="p3" type="number" value="0.50" min="0" max="1" step="0.01"></div><div><label>أيام عمل أسبوعية</label><input id="r4" type="number" value="4" min="0" max="7"><label>نسبة الأيام غير المنتجة المدفوعة</label><input id="p4" type="number" value="0.67" min="0" max="1" step="0.01"></div><div><label>أيام عمل أسبوعية أخرى</label><input id="r5" type="number" value="5" min="0" max="7"><label>النسبة</label><input id="p5" type="number" value="1" min="0" max="1" step="0.01"></div></div>
+<div class="actions"><button onclick="saveRules()">حفظ الإعدادات</button></div></div>
+<div class="card"><h2>تنبيه</h2><p class="note">هذه النسخة لا تطبق تلقائيًا تشريعات الضمان الاجتماعي أو ضريبة الدخل أو قواعد العمل الأردنية، ولا تعتمد الرواتب رسميًا. وهي نموذج لإدارة بيانات الرواتب وفق قواعد المشروع التي تدخلينها.</p></div>
+</section>
+<section id="reports" class="panel">
+<div class="card"><h2>التقارير والتصدير</h2><p>صدّري سجل العمال أو كشف الرواتب إلى CSV لفتحه في Excel، أو اطبعي الصفحة / احفظيها PDF من المتصفح.</p><div class="actions"><button onclick="exportWorkers()">تصدير العمال CSV</button><button onclick="exportPayroll()">تصدير الرواتب CSV</button><button class="secondary" onclick="window.print()">طباعة / حفظ PDF</button><button class="danger" onclick="backup()">تنزيل نسخة احتياطية JSON</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">استعادة نسخة JSON</button><input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restore(event)"></div></div>
+<div class="card"><h2>ملخص حسب الشهر</h2><div class="grid"><div><label>اختيار الشهر</label><input type="month" id="reportMonth" onchange="renderReports()"></div></div><div id="reportSummary" class="note"></div></div>
+</section>
+</main><footer>البيانات محفوظة في متصفح هذا الجهاز فقط • احتفظي بنسخة احتياطية بشكل دوري</footer>
+<script>
+const get=(k,d=[])=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
+const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let workers=get('cfw_workers'), pays=get('cfw_pays'), rules=get('cfw_rules',{3:.5,4:.67,5:1});
+function money(n){return (Number(n)||0).toFixed(2)+' د.أ'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');renderAll()});
+function saveWorker(){let id=document.getElementById('editId').value||document.getElementById('wid').value.trim();let name=document.getElementById('wname').value.trim();if(!id||!name){alert('يرجى إدخال رقم العامل والاسم');return}let w={id,name,project:project.value,location:location.value,rate:+rate.value||0,status:status.value};let i=workers.findIndex(x=>x.id===id);if(i>=0)workers[i]=w;else workers.push(w);put('cfw_workers',workers);clearWorker();renderAll()}
+function clearWorker(){['editId','wid','wname','project','location','rate'].forEach(x=>document.getElementById(x).value='');status.value='فعال'}
+function editWorker(id){let w=workers.find(x=>x.id===id);editId.value=w.id;wid.value=w.id;wname.value=w.name;project.value=w.project;location.value=w.location;rate.value=w.rate;status.value=w.status;window.scrollTo(0,0)}
+function delWorker(id){if(confirm('حذف العامل؟ لن تُحذف سجلات رواتبه.')){workers=workers.filter(x=>x.id!==id);put('cfw_workers',workers);renderAll()}}
+function savePayroll(){let worker=workers.find(x=>x.id===payWorker.value);if(!worker){alert('أضيفي عاملًا أولًا');return}if(!month.value){alert('اختاري الشهر');return}let rec={key:month.value+'|'+worker.id,month:month.value,id:worker.id,name:worker.name,rate:+worker.rate||0,worked:+worked.value||0,nonprod:+nonprod.value||0,allowance:+allowance.value||0,deduction:+deduction.value||0,notes:pnotes.value};let i=pays.findIndex(x=>x.key===rec.key);if(i>=0)pays[i]=rec;else pays.push(rec);put('cfw_pays',pays);clearPayrollForm();renderAll()}
+function clearPayrollForm(){worked.value=0;nonprod.value=0;allowance.value=0;deduction.value=0;pnotes.value=''}
+function calc(p){return p.rate*(p.worked+p.nonprod)+p.allowance-p.deduction}
+function editPay(key){let p=pays.find(x=>x.key===key);month.value=p.month;payWorker.value=p.id;worked.value=p.worked;nonprod.value=p.nonprod;allowance.value=p.allowance;deduction.value=p.deduction;pnotes.value=p.notes;document.querySelector('[data-tab="payroll"]').click()}
+function delPay(key){if(confirm('حذف سجل الراتب؟')){pays=pays.filter(x=>x.key!==key);put('cfw_pays',pays);renderAll()}}
+function renderAll(){workersTable.innerHTML=workers.map(w=>`<tr><td>${esc(w.id)}</td><td>${esc(w.name)}</td><td>${esc(w.project)}</td><td>${esc(w.location)}</td><td>${money(w.rate)}</td><td>${esc(w.status)}</td><td><button class="secondary" onclick="editWorker('${esc(w.id)}')">تعديل</button> <button class="danger" onclick="delWorker('${esc(w.id)}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا يوجد عمال بعد</td></tr>';
+payWorker.innerHTML=workers.filter(w=>w.status==='فعال').map(w=>`<option value="${esc(w.id)}">${esc(w.id)} - ${esc(w.name)}</option>`).join('');
+let list=pays.filter(p=>!month.value||p.month===month.value);payTable.innerHTML=list.map(p=>`<tr><td>${esc(p.month)}</td><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${p.worked}</td><td>${p.nonprod}</td><td>${money(p.rate*(p.worked+p.nonprod))}</td><td>${money(p.allowance)}</td><td>${money(p.deduction)}</td><td><b>${money(calc(p))}</b></td><td>${esc(p.notes)}</td><td><button class="secondary" onclick="editPay('${esc(p.key)}')">تعديل</button> <button class="danger" onclick="delPay('${esc(p.key)}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="11" class="empty">لا توجد سجلات لهذا الشهر</td></tr>';
+totalPay.textContent=money(list.reduce((s,p)=>s+calc(p),0));payCount.textContent=list.length;renderReports()}
+function saveRules(){rules={[+r3.value]:+p3.value,[+r4.value]:+p4.value,[+r5.value]:+p5.value};put('cfw_rules',rules);alert('تم حفظ القواعد')}
+function csv(rows,name){let content='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8;'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function exportWorkers(){csv([['ID','Name','Project','Location','Daily Rate','Status'],...workers.map(w=>[w.id,w.name,w.project,w.location,w.rate,w.status])],'CFW_Workers.csv')}
+function exportPayroll(){csv([['Month','ID','Name','Worked Days','Paid Nonproductive Days','Daily Rate','Basic','Allowance','Deduction','Net','Notes'],...pays.map(p=>[p.month,p.id,p.name,p.worked,p.nonprod,p.rate,p.rate*(p.worked+p.nonprod),p.allowance,p.deduction,calc(p),p.notes])],'CFW_Payroll.csv')}
+function renderReports(){let m=reportMonth.value;let a=pays.filter(p=>!m||p.month===m);reportSummary.innerHTML=`عدد العمال في الكشف: <b>${a.length}</b> • مجموع صافي الرواتب: <b>${money(a.reduce((s,p)=>s+calc(p),0))}</b> • إجمالي أيام العمل: <b>${a.reduce((s,p)=>s+p.worked,0)}</b>`}
+function backup(){let data={workers,pays,rules};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='CFW_backup.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);workers=d.workers||[];pays=d.pays||[];rules=d.rules||{};put('cfw_workers',workers);put('cfw_pays',pays);put('cfw_rules',rules);renderAll();alert('تمت الاستعادة')}catch{alert('ملف غير صالح')}};r.readAsText(f)}
+let now=new Date();month.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');reportMonth.value=month.value;
+renderAll();
+</script>
+</body></html>
